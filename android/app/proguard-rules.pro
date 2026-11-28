@@ -15,3 +15,13 @@
 -keep class com.dexterous.** { *; }
 -keep class com.google.gson.reflect.TypeToken { *; }
 -keep class * extends com.google.gson.reflect.TypeToken
+
+# Google login (Firebase Auth, signInWithProvider) encrypts the sign-in hand-off
+# with Tink, which reads protobuf fields by name. R8 renamed them, so login
+# failed before the account picker opened: "Failed to generate/retrieve public
+# encryption key for Generic IDP flow".
+-keep class com.google.crypto.tink.** { *; }
+-keep class com.google.android.gms.internal.firebase-auth-api.** { *; }
+-keep class com.google.android.gms.internal.firebase_auth_api.** { *; }
+-keep class com.google.firebase.auth.** { *; }
+-keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite { <fields>; }
