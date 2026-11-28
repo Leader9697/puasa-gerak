@@ -5,6 +5,8 @@ APK="$1"
 PKG=com.faris.puasa_gerak
 adb install -r "$APK"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+# The app asks for exact alarms on first start by opening system settings.
+adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow || true
 adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity || true
 sleep 25
@@ -33,6 +35,10 @@ PY
   if [ -z "$xy" ]; then echo "NOT FOUND: $1"; grep -o '\(text\|content-desc\)="[^"]\+"' ui.xml | head -60; return 1; fi
   echo "tap $1 at $xy"; adb shell input tap $xy; sleep 3
 }
+
+# Leave the "Alarms & reminders" settings page if it still opened.
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+if grep -q "Alarms &amp; reminders" ui.xml; then adb shell input keyevent KEYCODE_BACK; sleep 3; fi
 
 ok=1
 tap "Puasa" exact || ok=0
