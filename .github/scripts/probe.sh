@@ -14,25 +14,34 @@ tap() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
   local xy
-  xy=$(python3 - "$1" <<'PY'
+  xy=$(python3 - "$1" "${2:-prefix}" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
-want = sys.argv[1]
+want, exact = sys.argv[1], sys.argv[2] == 'exact'
+hits = []
 for n in ET.parse('ui.xml').iter('node'):
     for k in ('text', 'content-desc'):
-        v = (n.get(k) or '').strip()
-        if v.split('\n')[0].startswith(want):
+        first = (n.get(k) or '').strip().split('\n')[0]
+        if (first == want) if exact else first.startswith(want):
             x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
-            print((x1 + x2) // 2, (y1 + y2) // 2)
-            sys.exit(0)
+            hits.append(((x1 + x2) // 2, (y1 + y2) // 2))
+if hits:
+    # Exact labels: take the lowest one on screen (the bottom navigation bar).
+    x, y = max(hits, key=lambda h: h[1]) if exact else hits[0]
+    print(x, y)
 PY
 )
-  if [ -z "$xy" ]; then echo "NOT FOUND: $1"; grep -o 'content-desc="[^"]*"' ui.xml | head -40; return 1; fi
+  if [ -z "$xy" ]; then echo "NOT FOUND: $1"; grep -o '\(text\|content-desc\)="[^"]\+"' ui.xml | head -60; return 1; fi
   echo "tap $1 at $xy"; adb shell input tap $xy; sleep 3
 }
 
 ok=1
-tap "Puasa" || ok=0
-tap "Mulai puasa" || ok=0
+tap "Puasa" exact || ok=0
+found=0
+for i in 1 2 3 4; do
+  if tap "Mulai puasa"; then found=1; break; fi
+  adb shell input swipe 540 1600 540 700 300; sleep 2
+done
+[ $found = 1 ] || ok=0
 sleep 5
 adb shell dumpsys notification --noredact > notif.txt
 echo "===== OUR NOTIFICATIONS ====="
