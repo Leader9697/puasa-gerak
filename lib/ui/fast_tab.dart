@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data.dart';
 import '../logic.dart';
+import '../notify.dart';
 import '../state.dart';
 import 'common.dart';
 
@@ -124,6 +125,7 @@ class _FastTabState extends State<FastTab> {
       actions.add(Btn('Mulai puasa ${p.plan} jam sekarang', onTap: () {
         s.startFast(nowMs());
         toast(context, 'Puasa dimulai. Jangan lupa minum air!');
+        _checkNotif(context);
       }));
       actions.add(Btn('Sudah mulai dari tadi? Atur jam mulai', ghost: true, small: true, onTap: () async {
         final t = await pickDateTime(context, nowMs() - 2 * hourMs);
@@ -131,6 +133,7 @@ class _FastTabState extends State<FastTab> {
         if (t > nowMs()) return toast(context, 'Pilih waktu yang sudah lewat');
         s.startFast(t);
         toast(context, 'Puasa dicatat dari jam ${hm(t)}');
+        _checkNotif(context);
       }));
     }
 
@@ -362,4 +365,10 @@ class _FitCard extends StatelessWidget {
       ], gap: 8),
     );
   }
+}
+
+/// Stopwatch needs notification permission; ask again if it is off and say so if it stays off.
+Future<void> _checkNotif(BuildContext context) async {
+  if (await Notifier.ensureEnabled() || !context.mounted) return;
+  toast(context, 'Notifikasi mati, stopwatch tidak bisa tampil. Izinkan di Setelan > Aplikasi > Puasa & Gerak > Notifikasi.');
 }

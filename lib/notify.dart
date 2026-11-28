@@ -44,6 +44,18 @@ class Notifier {
     return ok;
   }
 
+  /// Before a fast starts: makes sure the stopwatch notification can show. Asks again if notifications
+  /// are off. Returns false when they stay off (the user has to allow them in Settings).
+  static Future<bool> ensureEnabled() async {
+    if (!_ready) return true;
+    try {
+      if (await _android?.areNotificationsEnabled() ?? true) return true;
+      return await _android?.requestNotificationsPermission() ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails('fasting', 'Pengingat puasa',
         channelDescription: 'Pengingat mulai dan selesai puasa', importance: Importance.high, priority: Priority.high, color: Color(0xFFE8590C)),

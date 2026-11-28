@@ -28,7 +28,8 @@ class NativeBridge {
         'lastEnd': last?.end ?? 0,
         'plan': d.profile.plan,
         'streak': streaks(d).cur,
-        'notify': d.profile.remind,
+        // The stopwatch is shown whenever a fast runs; the reminder switch only covers scheduled reminders.
+        'notify': true,
       });
     } catch (_) {
       // Not on Android (tests) or channel not ready.
